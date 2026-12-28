@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Match Heads</title>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" crossorigin="anonymous"></script>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..900&family=DM+Serif+Display:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--y:#FFE600;--n:#0B1A4A;--bg:#050A1F;--t:#C7CEEA}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:500 18px/1.45 "Mona Sans",system-ui,sans-serif;overflow-x:hidden}
+[hidden]{display:none!important}h1,h2,h3,p{margin:0}
+h1,h2,.big{font-weight:900;font-stretch:125%;text-transform:uppercase;line-height:.92}
+em{font-family:"DM Serif Display",Georgia,serif;font-weight:400;text-transform:none}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 22px}
+main,.col{display:flex;flex-direction:column;gap:14px}main{max-width:560px;margin:auto;padding:8px 20px 48px}
+input,button{font:700 17px "Mona Sans",system-ui,sans-serif;min-height:56px;border-radius:14px;padding:0 20px;width:100%}
+input{background:var(--bg);color:var(--t);border:2px solid #3B4C8F}
+button{background:var(--y);color:var(--n);border:2px solid var(--y);cursor:pointer}
+button.line{background:none;color:var(--y)}button.small{width:auto;min-height:46px}
+:focus-visible{outline:3px solid var(--t);outline-offset:2px}button:disabled{opacity:.45}
+label{font-weight:800;color:var(--y)}label input{display:block;margin-top:6px;border:3px dashed var(--y)}
+.box{background:var(--n);border-radius:24px;padding:20px}
+.heads{display:flex;justify-content:center;gap:12%}.heads svg{width:34%;max-width:200px;fill:var(--y)}
+h1{font-size:clamp(46px,13vw,92px);text-align:center}
+#msg{text-align:center;color:var(--y);min-height:26px}
+#picker{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
+#picker button{background:none;border-color:#3B4C8F;padding:6px 0;min-height:60px}
+#picker svg{width:30px;height:38px;fill:#3B4C8F;pointer-events:none}
+#picker button.on{background:var(--y);border-color:var(--y)}#picker button.on svg{fill:var(--n)}
+.row{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+#now{border:3px solid var(--y)}#now .row{background:var(--bg);border-radius:14px;padding:14px 16px;margin-top:8px}
+#now b{color:var(--y);font-size:22px}
+#prev{border:2px dashed #3B4C8F;border-radius:18px;padding:14px 16px;color:#8F9AC4;font-size:15px}
+#prev .row{border-top:1px solid #25336B;padding:6px 0;margin-top:6px}
+#party{position:fixed;inset:0;z-index:9;background:var(--y);color:var(--n);overflow:auto;text-align:center;padding:36px 20px;display:flex;flex-direction:column;gap:14px;justify-content:safe center}
+#party .heads svg{fill:var(--n);animation:l .6s cubic-bezier(.3,1.5,.5,1) both}#party .heads svg+svg{animation-name:r}
+#party h2{font-size:clamp(44px,13vw,180px);animation:pop .7s .3s cubic-bezier(.3,1.7,.5,1) both}
+#party button{background:var(--n);border-color:var(--n);color:var(--y);max-width:320px;margin:auto;flex:none}
+#party i{position:fixed;top:-30px;width:11px;height:24px;background:var(--n);animation:fall 3s ease-in 2 both}
+@keyframes l{from{transform:translateX(-70%)}}@keyframes r{from{transform:translateX(70%)}}
+@keyframes pop{from{transform:scale(.2) rotate(-8deg)}}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}#party i{display:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="hl" viewBox="920 370 600 760"><path d="M930 1160C945 1085 1000 1030 1060 995C1100 970 1125 945 1135 900C1145 855 1145 830 1140 805C1128 765 1090 725 1074 682C1062 645 1058 615 1060 590C1070 545 1088 528 1103 512C1130 470 1180 442 1235 440C1265 436 1292 430 1322 428C1372 436 1425 455 1448 492C1460 515 1458 545 1448 565C1452 592 1462 620 1466 640C1468 655 1460 664 1462 672C1474 698 1496 724 1502 744C1503 762 1491 768 1477 770C1478 785 1472 797 1476 804C1474 812 1468 812 1466 816C1475 824 1473 834 1462 840C1456 850 1468 862 1464 876C1455 900 1405 904 1360 912C1352 935 1353 955 1348 967C1385 988 1412 1012 1412 1030L1385 1072C1440 1130 1478 1215 1500 1300L930 1300Z"/></symbol>
+<symbol id="hr" viewBox="1052 370 600 760"><path transform="translate(2572 0) scale(-1 1)" d="M930 1160C945 1085 1000 1030 1060 995C1100 970 1125 945 1135 900C1145 855 1145 830 1140 805C1128 765 1090 725 1074 682C1062 645 1058 615 1060 590C1070 545 1088 528 1103 512C1130 470 1180 442 1235 440C1265 436 1292 430 1322 428C1372 436 1425 455 1448 492C1460 515 1458 545 1448 565C1452 592 1462 620 1466 640C1468 655 1460 664 1462 672C1474 698 1496 724 1502 744C1503 762 1491 768 1477 770C1478 785 1472 797 1476 804C1474 812 1468 812 1466 816C1475 824 1473 834 1462 840C1456 850 1468 862 1464 876C1455 900 1405 904 1360 912C1352 935 1353 955 1348 967C1385 988 1412 1012 1412 1030L1385 1072C1440 1130 1478 1215 1500 1300L930 1300Z"/></symbol></svg>
+<header><div class="big" style="font-size:20px">Match<br>Heads</div><button id="home" class="small" hidden>Leave</button></header>
+<main>
+<p id="msg" role="status"></p>
+<div id="lobby" class="col">
+<div class="heads" aria-hidden="true"><svg><use href="#hl"/></svg><svg><use href="#hr"/></svg></div>
+<h1>Match <em>heads</em></h1>
+<p style="text-align:center">Same word, no talking. Free for 2 to 12 friends.</p>
+<input id="name" maxlength="20" placeholder="Your name" aria-label="Your name">
+<div class="box col"><h3>Got a code? Join your friends</h3>
+<input id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocapitalize="characters">
+<button id="join">Join room</button></div>
+<div class="box col"><h3>Or start your own</h3>
+<label>Type your category here<input id="cat0" maxlength="40" placeholder="Anything you like"></label>
+<button id="create" class="line">Host a room</button></div>
+<p style="font-size:14px">Answers travel through a public server, so don’t type anything private.</p>
+</div>
+<div id="game" class="col" hidden>
+<div class="row" style="align-items:center"><div>Room <b id="rc" class="big" style="color:var(--y)"></b></div><button id="copy" class="small line">Copy code</button></div>
+<div id="setup" class="col box">
+<label>Type the category here<input id="cat" maxlength="40" placeholder="Anything you like"></label>
+<div><h3>How many are playing? <span id="needv" class="big" style="color:var(--y);font-size:34px"></span></h3>
+<p style="font-size:15px">Tap a head to set the number.</p><div id="picker"></div></div>
+<button id="go">Start game</button></div>
+<p id="wait">Waiting for the host to start the game…</p>
+<div id="play" class="col">
+<div><p id="round"></p><h2 id="topic" style="font-size:clamp(38px,10vw,64px);overflow-wrap:anywhere"></h2></div>
+<div id="now" class="box"><h3 id="nowh"></h3><div id="list"></div></div>
+<div id="entry" class="col"><input id="ans" maxlength="40" autocomplete="off" placeholder="Your secret answer" aria-label="Your secret answer"><button id="ready">Ready</button></div>
+<button id="early" class="line">Start with the players here</button>
+<button id="next">Next round</button><button id="accept" class="line">Accept as match</button>
+<div id="prev"><h3 id="prevh"></h3><div id="last"></div></div>
+</div>
+<p id="roster"></p>
+<button id="restart" class="line">New game</button>
+</div>
+</main>
+<div id="party" role="alertdialog" aria-label="Heads matched" hidden>
+<div class="heads" aria-hidden="true"><svg><use href="#hl"/></svg><svg><use href="#hr"/></svg></div>
+<h2>Heads<br>matched!</h2><p id="word" class="big" style="font-size:clamp(30px,8vw,72px);overflow-wrap:anywhere"></p><p id="how"></p>
+<button id="close">See everyone’s words</button></div>
+<script>
+const $=id=>document.getElementById(id),PRE='mindmeld-maain/';
+const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'').replace(/(?<=.{3})s$/,'');
+if(!window.mqtt)$('msg').textContent='Connection library did not load. Check your internet or ad blocker, then refresh.';
+let client,guest=false,code,myName,myId,shownRound='',partied='';
+const H={players:{},need:2,cat:'',round:1,used:[],result:null,last:null,game:1,started:false};
+const clear=()=>Object.values(H.players).forEach(p=>p.ans='');
+function publish(){
+const ps=Object.values(H.players);
+if(H.started&&!H.result&&ps.length>=H.need&&ps.every(p=>p.ans)){
+const keys=ps.map(p=>norm(p.ans));
+H.result={win:keys.every(k=>k===keys[0]),rows:ps.map(p=>[p.name,p.ans])};H.used.push(...keys)}
+const s={need:H.need,cat:H.cat,round:H.round,result:H.result,last:H.last,game:H.game,started:H.started,players:Object.entries(H.players).map(([id,p])=>({id,name:p.name,ready:!!p.ans}))};
+emit('down',s);render(s)}
+function handle(id,m){
+if(m.name){if(!H.players[id]&&Object.keys(H.players).length>=12)return tell(id,'This room is full.');H.players[id]={name:String(m.name).slice(0,20),ans:''}}
+const p=H.players[id];
+if(p&&m.ans&&H.started&&!H.result){const a=String(m.ans).slice(0,40);
+if(!norm(a)||H.used.includes(norm(a)))return tell(id,'Already used or empty. Try another.');p.ans=a}
+publish()}
+function tell(id,t){if(id===myId)$('msg').textContent=t;else emit('down',{to:id,error:t})}
+const emit=(way,m)=>client.publish(PRE+code+'/'+way,JSON.stringify(m),{qos:1});
+const toHost=m=>guest?emit('up',{id:myId,...m}):handle(myId,m);
+const rows=(el,data)=>el.replaceChildren(...data.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('b');d.className='row';x.textContent=a;y.textContent=b;d.append(x,y);return d}));
+function render(s){
+const on=s.started,done=!!s.result,win=done&&s.result.win,key=s.game+'-'+s.round;
+$('lobby').hidden=true;$('game').hidden=$('home').hidden=false;$('rc').textContent=code;
+if(key!==shownRound){shownRound=key;$('ans').value='';$('msg').textContent=''}
+$('setup').hidden=guest||on;$('wait').hidden=!guest||on;$('play').hidden=!on;
+if(document.activeElement!==$('cat'))$('cat').value=s.cat;
+$('needv').textContent=s.need;[...$('picker').children].forEach((b,i)=>{b.classList.toggle('on',i<s.need);b.setAttribute('aria-pressed',i+1===s.need)});
+$('roster').textContent=on?'':'Here now: '+s.players.map(p=>p.name).join(', ');
+$('round').textContent='Round '+s.round+', category';$('topic').textContent=s.cat;
+const short=s.need-s.players.length;
+$('nowh').textContent=done?'This round: '+(win?'matched':'not a match yet'):'This round'+(short>0?': waiting for '+short+' more':'');
+rows($('list'),done?s.result.rows:s.players.map(p=>[p.name+(p.id===myId?' (you)':''),p.ready?'ready ✓':'typing…']));
+const me=s.players.find(p=>p.id===myId);
+$('entry').hidden=done;$('ans').disabled=$('ready').disabled=!me||me.ready;
+$('early').hidden=guest||done||s.players.length<2||short<=0;
+$('next').hidden=$('accept').hidden=guest||!done||win;
+$('restart').hidden=guest||!on;
+$('prev').hidden=!s.last;if(s.last){$('prevh').textContent='Previous round '+s.last.n+': no match';rows($('last'),s.last.rows)}
+if(win&&partied!==key){partied=key;const r=s.result.rows,same=r.every(x=>norm(x[1])===norm(r[0][1]));
+$('word').textContent=same?r[0][1]:'';$('how').textContent=same?'Everyone said it.':'The host called it a match.';
+$('party').querySelectorAll('i').forEach(e=>e.remove());
+for(let i=0;i<40;i++){const b=document.createElement('i');b.style.left=i*37%100+'%';b.style.animationDelay=i%12*.15+'s';$('party').append(b)}
+$('party').hidden=false;$('close').focus()}
+if(!win)$('party').hidden=true}
+function start(hosting){
+myName=$('name').value.trim();code=hosting?Math.random().toString(36).slice(2,7).toUpperCase():$('code').value.trim().toUpperCase();
+if(!myName||code.length!==5){$('msg').textContent=!myName?'Enter your name first.':'Enter the five-character room code.';scrollTo(0,0);return}
+if(!window.mqtt)return;
+$('msg').textContent='Connecting…';$('create').disabled=$('join').disabled=true;scrollTo(0,0);
+guest=!hosting;H.cat=$('cat0').value.trim();myId=Math.random().toString(36).slice(2,10);let joined=false;
+const fail=t=>{clearTimeout(timer);client.end(true);$('msg').textContent=t;$('create').disabled=$('join').disabled=false;$('lobby').hidden=false;$('game').hidden=$('home').hidden=$('party').hidden=true};
+let timer=setTimeout(()=>fail('Could not reach the game server. Try another network.'),12000);
+client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:2000,will:{topic:PRE+code+(hosting?'/down':'/up'),payload:JSON.stringify(hosting?{gone:true}:{id:myId,bye:true}),qos:1}});
+client.on('connect',()=>client.subscribe(PRE+code+(hosting?'/up':'/down'),{qos:1},()=>{
+clearTimeout(timer);
+if(hosting){$('msg').textContent='Share the room code with your friends.';handle(myId,{name:myName});return}
+toHost({name:myName});
+if(!joined)timer=setTimeout(()=>fail('Room not found. Check the code and that the host is still open.'),8000)}));
+client.on('error',e=>{$('msg').textContent='Connection error: '+e.message});
+client.on('message',(t,raw)=>{let m;try{m=JSON.parse(raw)}catch{return}
+if(hosting){if(m.bye){delete H.players[m.id];publish()}else handle(m.id,m);return}
+if(m.gone)return fail('The host left. Create or join a new room.');
+if(m.to){if(m.to===myId)$('msg').textContent=m.error;return}
+if(!m.players.some(p=>p.id===myId))return;
+if(!joined){joined=true;clearTimeout(timer);$('msg').textContent=''}
+render(m)})}
+for(let n=1;n<=12;n++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',Math.max(2,n)+' players');b.innerHTML='<svg><use href="#hl"/></svg>';b.onclick=()=>{H.need=Math.max(2,n);publish()};$('picker').append(b)}
+const send=()=>{const a=$('ans').value.trim();if(a){$('msg').textContent='';toHost({ans:a})}};
+$('ready').onclick=send;$('ans').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()};
+$('create').onclick=()=>start(true);$('join').onclick=()=>start(false);
+$('home').onclick=()=>location.reload();$('close').onclick=()=>$('party').hidden=true;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('copy').textContent='Copied ✓'}catch{$('copy').textContent='Code: '+code}setTimeout(()=>$('copy').textContent='Copy code',1500)};
+$('cat').oninput=e=>{H.cat=e.target.value;publish()};
+$('go').onclick=()=>{H.cat=$('cat').value.trim();if(!H.cat){$('msg').textContent='Type a category first.';scrollTo(0,0);return}$('msg').textContent='';H.started=true;publish()};
+$('early').onclick=()=>{const n=Object.keys(H.players).length;if(n>1){H.need=n;publish()}};
+$('accept').onclick=()=>{H.result.win=true;publish()};
+$('next').onclick=()=>{H.last={n:H.round,rows:H.result.rows};H.round++;H.result=null;clear();publish()};
+$('restart').onclick=()=>{H.started=false;H.game++;H.round=1;H.used=[];H.result=H.last=null;clear();publish()};
+</script></body></html>
